@@ -1,0 +1,6 @@
+{
+  "name": "Expense Tracker and Analytics",
+  "description": "A polished full-stack finance dashboard featuring expense categorization, recurring payments, monthly charts, budget alerts, CSV exports, bank sync, and AI spending advice.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
