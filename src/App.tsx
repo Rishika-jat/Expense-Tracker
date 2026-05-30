@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { User, Transaction, Budget, BankConnection } from "./types";
-import LoginScreen from "./components/LoginScreen";
 import Overview from "./components/Overview";
 import TransactionsList from "./components/TransactionsList";
 import BudgetsList from "./components/BudgetsList";
@@ -14,7 +13,6 @@ import {
   Target,
   RefreshCcw,
   Sparkles,
-  Search,
   LogOut,
   Sun,
   Moon,
@@ -22,23 +20,188 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
+// Prepopulated static seed data (Rishikajat03)
+const INITIAL_TRANSACTIONS: Transaction[] = [
+  {
+    "id": "t-usr-1780150500008-1",
+    "userId": "usr-1780150500008",
+    "type": "income",
+    "category": "Salary",
+    "amount": 4200,
+    "date": "2026-05-05",
+    "description": "Monthly Corporate Salary Transfer",
+    "isRecurring": true,
+    "recurringFrequency": "monthly",
+    "nextRecurringDate": "2026-07-04"
+  },
+  {
+    "id": "t-usr-1780150500008-2",
+    "userId": "usr-1780150500008",
+    "type": "income",
+    "category": "Freelance",
+    "amount": 850,
+    "date": "2026-05-20",
+    "description": "UI/UX Consult Milestone",
+    "isRecurring": false
+  },
+  {
+    "id": "t-usr-1780150500008-3",
+    "userId": "usr-1780150500008",
+    "type": "expense",
+    "category": "Housing",
+    "amount": 1200,
+    "date": "2026-05-06",
+    "description": "Apartment Monthly Rent",
+    "isRecurring": true,
+    "recurringFrequency": "monthly",
+    "nextRecurringDate": "2026-07-05"
+  },
+  {
+    "id": "t-usr-1780150500008-4",
+    "userId": "usr-1780150500008",
+    "type": "expense",
+    "category": "Food",
+    "amount": 84.5,
+    "date": "2026-05-28",
+    "description": "Whole Foods Premium Grocery Shopping",
+    "isRecurring": false
+  },
+  {
+    "id": "t-usr-1780150500008-5",
+    "userId": "usr-1780150500008",
+    "type": "expense",
+    "category": "Food",
+    "amount": 45.2,
+    "date": "2026-05-25",
+    "description": "Corner Bistro Dinner with Friends",
+    "isRecurring": false
+  },
+  {
+    "id": "t-usr-1780150500008-6",
+    "userId": "usr-1780150500008",
+    "type": "expense",
+    "category": "Utilities",
+    "amount": 110,
+    "date": "2026-05-15",
+    "description": "Fidelity Electric & Gas Bill",
+    "isRecurring": true,
+    "recurringFrequency": "monthly",
+    "nextRecurringDate": "2026-06-14"
+  },
+  {
+    "id": "t-usr-1780150500008-7",
+    "userId": "usr-1780150500008",
+    "type": "expense",
+    "category": "Transport",
+    "amount": 45,
+    "date": "2026-05-22",
+    "description": "Fuel Refill Gas Station",
+    "isRecurring": false
+  },
+  {
+    "id": "t-usr-1780150500008-8",
+    "userId": "usr-1780150500008",
+    "type": "expense",
+    "category": "Entertainment",
+    "amount": 14.99,
+    "date": "2026-05-18",
+    "description": "Netflix Premium HD Stream Plan",
+    "isRecurring": true,
+    "recurringFrequency": "monthly",
+    "nextRecurringDate": "2026-06-17"
+  },
+  {
+    "id": "t-hist-1780150633456",
+    "userId": "usr-1780150500008",
+    "type": "income",
+    "category": "Salary",
+    "amount": 4200,
+    "date": "2026-06-04",
+    "description": "[Paid] Monthly Corporate Salary Transfer",
+    "isRecurring": false
+  },
+  {
+    "id": "t-hist-1780150643911",
+    "userId": "usr-1780150500008",
+    "type": "expense",
+    "category": "Housing",
+    "amount": 1200,
+    "date": "2026-06-05",
+    "description": "[Paid] Apartment Monthly Rent",
+    "isRecurring": false
+  }
+];
+
+const INITIAL_BUDGETS: Budget[] = [
+  {
+    "id": "b-usr-1780150500008-2",
+    "userId": "usr-1780150500008",
+    "category": "Utilities",
+    "limit": 300
+  },
+  {
+    "id": "b-usr-1780150500008-3",
+    "userId": "usr-1780150500008",
+    "category": "Transport",
+    "limit": 200
+  },
+  {
+    "id": "b-usr-1780150500008-4",
+    "userId": "usr-1780150500008",
+    "category": "Entertainment",
+    "limit": 150
+  },
+  {
+    "id": "b-1780150663622",
+    "userId": "usr-1780150500008",
+    "category": "Food",
+    "limit": 500
+  }
+];
+
 export default function App() {
-  // Session Authentication state
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [isSessionLoading, setIsSessionLoading] = useState(true);
+  // Directly initialized user settings
+  const [user] = useState<User>({
+    id: "usr-1780150500008",
+    email: "rishikajat03@gmail.com",
+    name: "Rishikajat03"
+  });
+  const [token] = useState<string>("tok-usr-1780150500008");
 
-  // Business entities state
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [budgets, setBudgets] = useState<Budget[]>([]);
-  const [bankConnections, setBankConnections] = useState<BankConnection[]>([]);
+  // Local state initialized securely with presets
+  const [transactions, setTransactions] = useState<Transaction[]>(() => {
+    const saved = localStorage.getItem("ledgersphere_transactions");
+    return saved ? JSON.parse(saved) : INITIAL_TRANSACTIONS;
+  });
+
+  const [budgets, setBudgets] = useState<Budget[]>(() => {
+    const saved = localStorage.getItem("ledgersphere_budgets");
+    return saved ? JSON.parse(saved) : INITIAL_BUDGETS;
+  });
+
+  const [bankConnections, setBankConnections] = useState<BankConnection[]>(() => {
+    const saved = localStorage.getItem("ledgersphere_bank_connections");
+    return saved ? JSON.parse(saved) : [];
+  });
+
   const [isDataLoading, setIsDataLoading] = useState(false);
-
-  // UI layouts state
   const [activeTab, setActiveTab3] = useState("overview");
   const [isDarkMode, setIsDarkMode] = useState(false);
 
-  // 1. Theme control effect
+  // Sync states to local storage
+  useEffect(() => {
+    localStorage.setItem("ledgersphere_transactions", JSON.stringify(transactions));
+  }, [transactions]);
+
+  useEffect(() => {
+    localStorage.setItem("ledgersphere_budgets", JSON.stringify(budgets));
+  }, [budgets]);
+
+  useEffect(() => {
+    localStorage.setItem("ledgersphere_bank_connections", JSON.stringify(bankConnections));
+  }, [bankConnections]);
+
+  // Theme control effect
   useEffect(() => {
     const savedTheme = localStorage.getItem("ledgersphere_theme");
     const preferDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -64,210 +227,186 @@ export default function App() {
     }
   };
 
-  // 2. Session refresh effect
-  useEffect(() => {
-    const checkLoggedSession = async () => {
-      const savedToken = localStorage.getItem("ledgersphere_token");
-      if (!savedToken) {
-        setIsSessionLoading(false);
-        return;
-      }
-
-      try {
-        const response = await fetch("/api/auth/me", {
-          headers: {
-            "Authorization": `Bearer ${savedToken}`,
-          },
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          setUser(data.user);
-          setToken(savedToken);
-        } else {
-          localStorage.removeItem("ledgersphere_token");
-        }
-      } catch (e) {
-        console.error("Session verification failure", e);
-      } finally {
-        setIsSessionLoading(false);
-      }
+  // REST and Memory Operations callbacks
+  const handleAddTransaction = async (payload: Omit<Transaction, "id" | "userId">) => {
+    const newTx: Transaction = {
+      ...payload,
+      id: `t-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      userId: user.id
     };
 
-    checkLoggedSession();
-  }, []);
-
-  // 3. Financial data loader
-  const fetchFinancialData = async (activeToken: string) => {
-    setIsDataLoading(true);
-    try {
-      // Parallelize REST API GET requests
-      const [txRes, budRes, bankRes] = await Promise.all([
-        fetch("/api/transactions", { headers: { "Authorization": `Bearer ${activeToken}` } }),
-        fetch("/api/budgets", { headers: { "Authorization": `Bearer ${activeToken}` } }),
-        fetch("/api/bank/status", { headers: { "Authorization": `Bearer ${activeToken}` } }),
-      ]);
-
-      if (txRes.ok && budRes.ok && bankRes.ok) {
-        const [txData, budData, bankData] = await Promise.all([
-          txRes.json(),
-          budRes.json(),
-          bankRes.json(),
-        ]);
-
-        setTransactions(txData.transactions);
-        setBudgets(budData.budgets);
-        setBankConnections(bankData.bankConnections);
+    if (newTx.isRecurring && newTx.recurringFrequency) {
+      const transactionDate = new Date(newTx.date);
+      if (newTx.recurringFrequency === "daily") {
+        transactionDate.setDate(transactionDate.getDate() + 1);
+      } else if (newTx.recurringFrequency === "weekly") {
+        transactionDate.setDate(transactionDate.getDate() + 7);
+      } else if (newTx.recurringFrequency === "monthly") {
+        transactionDate.setMonth(transactionDate.getMonth() + 1);
+      } else if (newTx.recurringFrequency === "yearly") {
+        transactionDate.setFullYear(transactionDate.getFullYear() + 1);
       }
-    } catch (e) {
-      console.error("Error loading finance entities", e);
-    } finally {
-      setIsDataLoading(false);
+      newTx.nextRecurringDate = transactionDate.toISOString().split("T")[0];
     }
-  };
 
-  // Fetch when token is loaded
-  useEffect(() => {
-    if (token) {
-      fetchFinancialData(token);
-    }
-  }, [token]);
+    setTransactions(prev => [newTx, ...prev]);
 
-  // Auth helper callbacks
-  const handleLoginSuccess = (loggedInUser: User, sessionToken: string) => {
-    setUser(loggedInUser);
-    setToken(sessionToken);
-    localStorage.setItem("ledgersphere_token", sessionToken);
-  };
-
-  const handleLogout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem("ledgersphere_token");
-    setTransactions([]);
-    setBudgets([]);
-    setBankConnections([]);
-    setActiveTab3("overview");
-  };
-
-  // 4. REST Operations callbacks
-  const handleAddTransaction = async (payload: Omit<Transaction, "id" | "userId">) => {
-    if (!token) return;
-    const response = await fetch("/api/transactions", {
+    // Optional background REST post sync (falls back silently)
+    fetch("/api/transactions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`,
       },
       body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.error || "Failed Logging.");
-    }
-
-    // Refresh ledger
-    await fetchFinancialData(token);
+    }).catch(() => {});
   };
 
   const handleDeleteTransaction = async (id: string) => {
-    if (!token) return;
-    const response = await fetch(`/api/transactions/${id}`, {
+    setTransactions((prev) => prev.filter((t) => t.id !== id));
+
+    // Optional background REST sync (falls back silently)
+    fetch(`/api/transactions/${id}`, {
       method: "DELETE",
       headers: {
         "Authorization": `Bearer ${token}`,
       },
-    });
-
-    if (response.ok) {
-      setTransactions((prev) => prev.filter((t) => t.id !== id));
-    }
+    }).catch(() => {});
   };
 
   const handleUpdateTransaction = async (id: string, payload: Partial<Transaction>) => {
-    if (!token) return;
-    const response = await fetch(`/api/transactions/${id}`, {
+    setTransactions((prev) => prev.map((t) => t.id === id ? { ...t, ...payload } : t));
+
+    // Optional background REST sync (falls back silently)
+    fetch(`/api/transactions/${id}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`,
       },
       body: JSON.stringify(payload),
-    });
-
-    if (response.ok) {
-      await fetchFinancialData(token);
-    }
+    }).catch(() => {});
   };
 
   const handleSetBudget = async (category: string, limit: number) => {
-    if (!token) return;
-    const response = await fetch("/api/budgets", {
+    setBudgets((prev) => {
+      const existingIndex = prev.findIndex((b) => b.category.toLowerCase() === category.toLowerCase());
+      if (existingIndex !== -1) {
+        return prev.map((b, idx) => idx === existingIndex ? { ...b, limit } : b);
+      }
+      return [...prev, { id: `b-${Date.now()}`, userId: user.id, category, limit }];
+    });
+
+    // Optional background REST sync (falls back silently)
+    fetch("/api/budgets", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`,
       },
       body: JSON.stringify({ category, limit }),
-    });
-
-    if (response.ok) {
-      await fetchFinancialData(token);
-    }
+    }).catch(() => {});
   };
 
   const handleDeleteBudget = async (id: string) => {
-    if (!token) return;
-    const response = await fetch(`/api/budgets/${id}`, {
+    setBudgets((prev) => prev.filter((b) => b.id !== id));
+
+    // Optional background REST sync (falls back silently)
+    fetch(`/api/budgets/${id}`, {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${token}` },
-    });
-
-    if (response.ok) {
-      setBudgets((prev) => prev.filter((b) => b.id !== id));
-    }
+    }).catch(() => {});
   };
 
   const handlePayRecurring = async (id: string) => {
-    if (!token) return;
-    const response = await fetch(`/api/transactions/pay-recurring/${id}`, {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${token}` },
+    const templateIdx = transactions.findIndex(t => t.id === id);
+    if (templateIdx === -1) return;
+
+    const template = transactions[templateIdx];
+    const triggerDate = template.nextRecurringDate || new Date().toISOString().split("T")[0];
+
+    const historicalTx: Transaction = {
+      id: `t-hist-${Date.now()}`,
+      userId: user.id,
+      type: template.type,
+      category: template.category,
+      amount: template.amount,
+      date: triggerDate,
+      description: `[Paid] ${template.description}`,
+      isRecurring: false,
+    };
+
+    const originalNext = new Date(triggerDate);
+    if (template.recurringFrequency === "daily") {
+      originalNext.setDate(originalNext.getDate() + 1);
+    } else if (template.recurringFrequency === "weekly") {
+      originalNext.setDate(originalNext.getDate() + 7);
+    } else if (template.recurringFrequency === "monthly") {
+      originalNext.setMonth(originalNext.getMonth() + 1);
+    } else if (template.recurringFrequency === "yearly") {
+      originalNext.setFullYear(originalNext.getFullYear() + 1);
+    }
+    const nextRecurringDate = originalNext.toISOString().split("T")[0];
+
+    setTransactions((prev) => {
+      const updated = prev.map((t) => t.id === id ? { ...t, nextRecurringDate } : t);
+      return [historicalTx, ...updated];
     });
 
-    if (response.ok) {
-      await fetchFinancialData(token);
-    }
+    // Optional background REST sync (falls back silently)
+    fetch(`/api/transactions/pay-recurring/${id}`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${token}` },
+    }).catch(() => {});
   };
 
   const handleConnectBank = async (bankName: string) => {
-    if (!token) throw new Error("Unauthorized");
-    const response = await fetch("/api/bank/connect", {
+    const newConn: BankConnection = {
+      id: `conn-${Date.now()}`,
+      userId: user.id,
+      bankName,
+      status: "connected",
+      lastSyncedAt: new Date().toISOString()
+    };
+
+    setBankConnections((prev) => {
+      const filtered = prev.filter((c) => c.bankName !== bankName);
+      return [...filtered, newConn];
+    });
+
+    const mockFeed = [
+      { id: `mfeed-${Date.now()}-1`, description: `${bankName} POS Gas Refuel`, category: "Transport", amount: 35.80, type: "expense" as const, date: new Date().toISOString().split("T")[0] },
+      { id: `mfeed-${Date.now()}-2`, description: `${bankName} Uber Eats Grub`, category: "Food", amount: 42.50, type: "expense" as const, date: new Date().toISOString().split("T")[0] },
+      { id: `mfeed-${Date.now()}-3`, description: "Refund Credit Merchant Corp", category: "Freelance", amount: 150.00, type: "income" as const, date: new Date().toISOString().split("T")[0] },
+    ];
+
+    // Optional background REST sync (falls back silently)
+    fetch("/api/bank/connect", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`,
       },
       body: JSON.stringify({ bankName }),
-    });
+    }).catch(() => {});
 
-    if (!response.ok) {
-      throw new Error("Sync failed");
-    }
-
-    const data = await response.json();
-    // Refresh connection status list
-    await fetchFinancialData(token);
-    return data.mockFeed;
+    return mockFeed;
   };
 
   const handleImportBankTransactions = async (importedRecords: Array<{ description: string; category: string; amount: number; type: "expense" | "income"; date: string }>) => {
-    if (!token) return;
+    const newTxs = importedRecords.map((record) => ({
+      ...record,
+      id: `t-bank-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      userId: user.id,
+      isRecurring: false,
+      bankSynced: true
+    }));
 
-    // Post each transaction sequentially
+    setTransactions((prev) => [...newTxs, ...prev]);
+
+    // Optional background REST sync (falls back silently)
     for (const record of importedRecords) {
-      await fetch("/api/transactions", {
+      fetch("/api/transactions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -277,26 +416,21 @@ export default function App() {
           ...record,
           bankSynced: true,
         }),
-      });
+      }).catch(() => {});
     }
-
-    await fetchFinancialData(token);
   };
 
-  if (isSessionLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-400 font-mono">Loading authentication session...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user || !token) {
-    return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
-  }
+  const handleResetData = () => {
+    if (window.confirm("Are you sure you want to restore the workspace sandbox to default seed records?")) {
+      setTransactions(INITIAL_TRANSACTIONS);
+      setBudgets(INITIAL_BUDGETS);
+      setBankConnections([]);
+      localStorage.setItem("ledgersphere_transactions", JSON.stringify(INITIAL_TRANSACTIONS));
+      localStorage.setItem("ledgersphere_budgets", JSON.stringify(INITIAL_BUDGETS));
+      localStorage.setItem("ledgersphere_bank_connections", JSON.stringify([]));
+      setActiveTab3("overview");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 flex flex-col md:flex-row transition-colors duration-300">
@@ -360,12 +494,12 @@ export default function App() {
           </div>
 
           <button
-            onClick={handleLogout}
+            onClick={handleResetData}
             id="user_logout_profile_btn"
-            className="w-full px-3 py-2 text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/10 rounded-xl flex items-center gap-3 cursor-pointer transition-colors"
+            className="w-full px-3 py-2 text-xs font-semibold text-amber-650 hover:bg-amber-50 dark:hover:bg-amber-950/10 rounded-xl flex items-center gap-3 cursor-pointer transition-colors"
           >
-            <LogOut className="w-4 h-4 text-rose-400" />
-            <span>Sign Out Account</span>
+            <RefreshCcw className="w-4 h-4 text-amber-500" />
+            <span>Reset Sandbox Data</span>
           </button>
         </div>
       </aside>
@@ -451,8 +585,8 @@ export default function App() {
 
               {activeTab === "ai-advice" && (
                 <AISpendingAdvice
-                  token={token}
-                  transactionsLength={transactions.length}
+                  transactions={transactions}
+                  budgets={budgets}
                 />
               )}
             </motion.div>
